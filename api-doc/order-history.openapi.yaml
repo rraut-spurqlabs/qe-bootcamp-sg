@@ -1,0 +1,252 @@
+openapi: 3.0.3
+info:
+  title: ShopNest Order History API
+  version: 1.0.0
+  description: |
+    Order History module (SHOP-ST-012). Lets a logged-in user list their past
+    orders and view the detail of a single order.
+
+    Orders are created by the cart checkout endpoint when the request carries a
+    valid bearer token. Guest checkouts are not persisted and never appear here.
+    Storage is in-memory, so orders are lost when the server restarts.
+servers:
+  - url: http://localhost:5000
+    description: Local development (PORT env var overrides 5000)
+tags:
+  - name: Orders
+  - name: Checkout
+paths:
+  /api/orders:
+    get:
+      tags: [Orders]
+      operationId: listOrders
+      summary: List the authenticated user's orders
+      description: |
+        Returns order summaries for the authenticated user only, newest first
+        (sorted by placedAt descending; ties are broken by most recently
+        created first). Returns an empty array when the user has no orders.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Order summaries for the current user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders]
+                properties:
+                  orders:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OrderSummary"
+              example:
+                orders:
+                  - orderId: ORD-1760000000000-2
+                    placedAt: 1760000000000
+                    itemCount: 3
+                    total: 89.97
+                  - orderId: ORD-1759990000000-1
+                    placedAt: 1759990000000
+                    itemCount: 1
+                    total: 24.99
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/orders/{orderId}:
+    get:
+      tags: [Orders]
+      operationId: getOrder
+      summary: Get one order of the authenticated user
+      description: |
+        Returns the full order. An order that belongs to a different user is
+        reported as 404, not 403, so order ids cannot be probed.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: Order id returned by checkout, e.g. ORD-1760000000000-2
+          schema:
+            type: string
+            pattern: "^ORD-\\d+-\\d+$"
+          example: ORD-1760000000000-2
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Order does not exist or belongs to another user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Order not found
+  /api/cart/{sessionId}/checkout:
+    post:
+      tags: [Checkout]
+      operationId: checkout
+      summary: Place an order from a session cart
+      description: |
+        Creates an order from the cart and empties the cart. The order is saved
+        to Order History only when a valid bearer token is sent; without one the
+        checkout still succeeds but the order is not stored. Authorization is
+        optional on this endpoint, and an invalid token is treated as a guest.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                coupon:
+                  type: string
+                  nullable: true
+                  description: Optional discount coupon code
+      responses:
+        "200":
+          description: Order placed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutResult"
+        "400":
+          description: Cart is empty or the coupon is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Cart is empty
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        Mock token of the form `mock-token-<userId>` (from POST /api/auth),
+        sent as `Authorization: Bearer mock-token-1`. Missing, malformed or
+        unknown tokens are rejected.
+  responses:
+    Unauthorized:
+      description: Missing, malformed or unknown bearer token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Authentication required
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    OrderSummary:
+      type: object
+      required: [orderId, placedAt, itemCount, total]
+      properties:
+        orderId:
+          type: string
+          example: ORD-1760000000000-2
+        placedAt:
+          type: integer
+          format: int64
+          description: Placement time as epoch milliseconds
+        itemCount:
+          type: integer
+          minimum: 0
+          description: Sum of item quantities (not the number of distinct lines)
+        total:
+          type: number
+          format: double
+          description: Amount charged after discount
+    OrderItem:
+      type: object
+      required: [productId, quantity, name, image, price, lineTotal]
+      properties:
+        productId:
+          type: integer
+        quantity:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          description: Product name, or "Unknown product" if it no longer exists
+        image:
+          type: string
+          description: Image URL, empty string if unavailable
+        price:
+          type: number
+          format: double
+          description: Unit price
+        lineTotal:
+          type: number
+          format: double
+          description: price * quantity
+    Order:
+      type: object
+      required: [orderId, userId, items, subtotal, discount, total, coupon, placedAt]
+      properties:
+        orderId:
+          type: string
+          example: ORD-1760000000000-2
+        userId:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        subtotal:
+          type: number
+          format: double
+          description: Sum of line totals before discount
+        discount:
+          type: number
+          format: double
+          description: subtotal - total, rounded to 2 decimals
+        total:
+          type: number
+          format: double
+        coupon:
+          type: string
+          nullable: true
+          description: Coupon code applied, or null
+        placedAt:
+          type: integer
+          format: int64
+          description: Placement time as epoch milliseconds
+    CheckoutResult:
+      type: object
+      required: [orderId, subtotal, discount, total, coupon]
+      properties:
+        orderId:
+          type: string
+        subtotal:
+          type: number
+          format: double
+        discount:
+          type: number
+          format: double
+        total:
+          type: number
+          format: double
+        coupon:
+          type: string
+          nullable: true

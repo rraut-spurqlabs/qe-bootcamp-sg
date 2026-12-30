@@ -1,5 +1,6 @@
 {
   "baseUrl": "https://www.demoblaze.com",
+  "apiBaseUrl": "REPLACE_ME (prod API URL; run only read-only checks against prod)",
   "browser": "chromium",
   "workers": 1,
   "trace": "retain-on-failure",

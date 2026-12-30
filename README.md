@@ -57,6 +57,31 @@ On a failed scenario, `cucumber-report/` gets a full-page **screenshot**, a Play
 - `npm run report:flaky`: lists scenarios that failed and then passed on retry (`cucumber-report/flaky.json`, and a
   job-summary table in GitHub Actions)
 
+## API automation
+
+The same framework also runs API scenarios (no browser). They use their own Cucumber profile, so the UI and API suites
+never load each other's hooks.
+
+| Folder               | Purpose                                                                          |
+| -------------------- | -------------------------------------------------------------------------------- |
+| `features/api/`      | API feature files (tagged `@api`)                                                |
+| `steps/api/`         | `hooks.ts` (API world, no browser) and `common.steps.ts` (shared steps)          |
+| `testdata/api/`      | One JSON file per feature: `{ "scenarios": [ { "scenarioName", "testData" } ] }` |
+| `utils/ApiClient.ts` | Endpoint registry (key to method and path) and the request context               |
+| `api-doc/`           | OpenAPI files the API agents read (copied from the ShopNest developer repo)      |
+
+The API under test is set by `apiBaseUrl` in `config/<env>.json` (`qa`: `http://localhost:5000/api`, the ShopNest server).
+Start that server first. Override per run with `API_BASE_URL=<url>`. `stage` and `prod` hold a `REPLACE_ME` value until you set them.
+
+```bash
+npm run test:api          # all API scenarios
+npm run test:api:smoke    # only @smoke
+npm run test:api:dry      # check feature files against steps, no requests
+```
+
+Reports are written to `cucumber-report/api/` (`report.html`, `cucumber.json`). A failed scenario gets the request and the
+response attached to the report. For the values to give the API agents, see [docs/api-agents-setup.md](docs/api-agents-setup.md).
+
 ## Quality checks
 
 ```bash

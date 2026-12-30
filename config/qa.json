@@ -1,5 +1,6 @@
 {
   "baseUrl": "https://www.demoblaze.com",
+  "apiBaseUrl": "http://localhost:5000/api",
   "browser": "chromium",
   "workers": 2,
   "trace": "retain-on-failure",

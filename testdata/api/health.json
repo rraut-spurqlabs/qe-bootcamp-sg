@@ -1,0 +1,11 @@
+{
+  "scenarios": [
+    {
+      "scenarioName": "Verify GET /health reports the server is up (happy_path)",
+      "testData": {
+        "expectedStatusCode": 200,
+        "maxResponseTimeMs": 2000
+      }
+    }
+  ]
+}

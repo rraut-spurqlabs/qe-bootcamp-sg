@@ -1,5 +1,6 @@
 {
   "baseUrl": "https://www.demoblaze.com",
+  "apiBaseUrl": "REPLACE_ME (stage API URL, for example https://stage.example.com/api)",
   "browser": "chromium",
   "workers": 2,
   "trace": "retain-on-failure",
