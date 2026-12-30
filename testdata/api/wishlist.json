@@ -1,0 +1,29 @@
+{
+  "scenarios": [
+    {
+      "scenarioName": "Verify GET /wishlist/{sessionId} returns an empty wishlist for a new session (happy_path)",
+      "testData": {
+        "pathParams": { "sessionId": "bootcamp-{{uuid}}" },
+        "expectedStatusCode": 200,
+        "expectedItemCount": 0
+      }
+    },
+    {
+      "scenarioName": "Verify POST /wishlist/{sessionId}/add adds a product (happy_path)",
+      "testData": {
+        "pathParams": { "sessionId": "bootcamp-{{uuid}}" },
+        "body": { "productId": 1 },
+        "expectedStatusCode": 200,
+        "expectedProductId": 1
+      }
+    },
+    {
+      "scenarioName": "Verify POST /wishlist/{sessionId}/add rejects an unknown product (negative)",
+      "testData": {
+        "pathParams": { "sessionId": "bootcamp-{{uuid}}" },
+        "body": { "productId": 999999 },
+        "expectedStatusCode": 400
+      }
+    }
+  ]
+}

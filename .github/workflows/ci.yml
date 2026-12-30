@@ -41,6 +41,8 @@ jobs:
         run: npm run validate
       - name: Feature files and step definitions match (dry run)
         run: npm run test:dry
+      - name: API feature files and step definitions match (dry run)
+        run: npm run test:api:dry
 
   smoke:
     name: Smoke tests

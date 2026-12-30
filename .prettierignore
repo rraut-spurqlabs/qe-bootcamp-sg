@@ -4,3 +4,6 @@ cucumber-report/
 .vscode/
 .mcp.json
 package-lock.json
+
+# OpenAPI files copied verbatim from the ShopNest developer repo
+api-doc/

@@ -9,6 +9,8 @@ const CAPTURE_MODES: CaptureMode[] = ['off', 'on', 'retain-on-failure'];
 
 export interface EnvConfig {
   baseUrl: string;
+  /** Base URL of the API under test, used by the API scenarios (features/api). Override: API_BASE_URL=<url>. */
+  apiBaseUrl?: string;
   browser: BrowserName;
   headless: boolean;
   video: CaptureMode;
@@ -52,6 +54,7 @@ function loadConfig(): EnvConfig & { env: string } {
     throw new Error(`Invalid retries "${cfg.retries}". Use a non-negative integer`);
   }
   if (process.env.BASE_URL) cfg.baseUrl = process.env.BASE_URL;
+  if (process.env.API_BASE_URL) cfg.apiBaseUrl = process.env.API_BASE_URL;
 
   return { env, ...cfg };
 }
